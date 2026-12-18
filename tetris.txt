@@ -1,0 +1,144 @@
+let board: number[][] = []
+let piece: number[][] = []
+let px = 0
+let py = 0
+let score = 0
+let over = false
+let starting = false
+let pieces: number[][][] = [
+    [[0, 0]],
+    [[0, 0], [1, 0]],
+    [[0, 0], [0, 1]],
+    [[0, 0], [1, 0], [2, 0]],
+    [[0, 0], [1, 0], [0, 1], [1, 1]],
+    [[0, 0], [1, 0], [0, 1]]
+]
+
+function collides(nx: number, ny: number): boolean {
+    for (let c of piece) {
+        let x = nx + c[0]
+        let y = ny + c[1]
+        if (x < 0 || x > 4 || y > 4) {
+            return true
+        }
+        if (y >= 0 && board[y][x] == 1) {
+            return true
+        }
+    }
+    return false
+}
+
+function draw() {
+    for (let y = 0; y < 5; y++) {
+        for (let x = 0; x < 5; x++) {
+            if (board[y][x] == 1) {
+                led.plot(x, y)
+            } else {
+                led.unplot(x, y)
+            }
+        }
+    }
+    for (let c of piece) {
+        led.plot(px + c[0], py + c[1])
+    }
+}
+
+function countdown() {
+    for (let n = 3; n >= 1; n--) {
+        basic.showNumber(n)
+        basic.pause(700)
+    }
+    basic.clearScreen()
+    basic.pause(300)
+}
+
+function newGame() {
+    starting = true
+    over = false
+    board = []
+    for (let i = 0; i < 5; i++) {
+        board.push([0, 0, 0, 0, 0])
+    }
+    score = 0
+    countdown()
+    spawn()
+    starting = false
+}
+
+function spawn() {
+    piece = pieces[randint(0, pieces.length - 1)]
+    let maxX = 0
+    for (let c of piece) {
+        if (c[0] > maxX) {
+            maxX = c[0]
+        }
+    }
+    px = randint(0, 4 - maxX)
+    py = 0
+    if (collides(px, py)) {
+        over = true
+    }
+}
+
+function lockPiece() {
+    for (let c of piece) {
+        board[py + c[1]][px + c[0]] = 1
+    }
+    for (let y = 0; y < 5; y++) {
+        let full = true
+        for (let x = 0; x < 5; x++) {
+            if (board[y][x] == 0) {
+                full = false
+            }
+        }
+        if (full) {
+            board.removeAt(y)
+            board.unshift([0, 0, 0, 0, 0])
+            score += 1
+        }
+    }
+}
+
+input.onButtonPressed(Button.A, function () {
+    if (!over && !starting && !collides(px - 1, py)) {
+        px -= 1
+        draw()
+    }
+})
+
+input.onButtonPressed(Button.B, function () {
+    if (!over && !starting && !collides(px + 1, py)) {
+        px += 1
+        draw()
+    }
+})
+
+input.onButtonPressed(Button.AB, function () {
+    if (over && !starting) {
+        newGame()
+    }
+})
+
+newGame()
+
+basic.forever(function () {
+    if (starting) {
+        basic.pause(50)
+        return
+    }
+    if (over) {
+        basic.showIcon(IconNames.Skull)
+        basic.pause(800)
+        basic.showNumber(score)
+        basic.pause(500)
+        return
+    }
+    if (collides(px, py + 1)) {
+        lockPiece()
+        spawn()
+    } else {
+        py += 1
+    }
+    draw()
+    basic.pause(Math.max(500, 1300 - score * 40))
+})
